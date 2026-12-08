@@ -1,0 +1,1 @@
+- #1 open setup-fundament → main | t-j0fj: подключить Фундамент, установщик, README | создан 2026-11-14T22:07:01Z | слит: нет | https://github.com/vjvasiljev/mac-sleep-toggle-for-claude/pull/1

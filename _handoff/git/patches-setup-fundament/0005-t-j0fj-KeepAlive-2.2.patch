@@ -1,0 +1,53 @@
+From d79a35f1992e5e2c2e7d1d606b75bb1320dde9db Mon Sep 17 00:00:00 2001
+From: vjvasiljev <vjvasiljev@users.noreply.github.com>
+Date: Sun, 15 Nov 2026 03:48:25 +0200
+Subject: [PATCH 5/7] =?UTF-8?q?t-j0fj:=20=D0=B0=D0=B2=D1=82=D0=BE=D0=BF?=
+ =?UTF-8?q?=D0=B5=D1=80=D0=B5=D0=B7=D0=B0=D0=BF=D1=83=D1=81=D0=BA=20=D0=B2?=
+ =?UTF-8?q?=D0=B8=D0=B4=D0=B6=D0=B5=D1=82=D0=B0=20=D0=BF=D0=BE=D1=81=D0=BB?=
+ =?UTF-8?q?=D0=B5=20=D1=81=D0=B1=D0=BE=D1=8F=20(KeepAlive),=20=D0=B2=D0=B5?=
+ =?UTF-8?q?=D1=80=D1=81=D0=B8=D1=8F=202.2?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013ze2yiEJr7HLRNAejKRdt8
+---
+ docs/workstreams/setup.md | 1 +
+ install.sh                | 4 +++-
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/docs/workstreams/setup.md b/docs/workstreams/setup.md
+index fe155b3..6eebb38 100644
+--- a/docs/workstreams/setup.md
++++ b/docs/workstreams/setup.md
+@@ -4,3 +4,4 @@
+ - Репозиторий публичный, создан владельцем. Проект не в Claude Projects: общей папки `/mnt/project-files` нет, inbox и `board.json` не созданы; координатор работает в режиме 1 (клон в сессии).
+ - Происхождение кода: установщик написан и отлажен в чате «Mac не спит» 2026-11-05…14; владелец проверил на своём MacBook версию 2.0 (сон отключён, `PreventUserIdleDisplaySleep` от SleepToggle, `screenLock is off`) и возврат блокировки 300 с после исправления в 2.1.
+ - База расхода: нет данных (процент с экрана Usage не снят, влитых PR за прошлую неделю 0 — репозиторий новый).
++- 2026-11-15: виджет пропал из строки меню у владельца (причина не выяснена); в LaunchAgent добавлен KeepAlive SuccessfulExit=false — после сбоя перезапуск, «Закрыть виджет» (exit 0) не перезапускает. Версия 2.2.
+diff --git a/install.sh b/install.sh
+index e00bcdb..254ace9 100755
+--- a/install.sh
++++ b/install.sh
+@@ -208,7 +208,7 @@ cat > "$APP/Contents/Info.plist" <<'PLISTEOF'
+   <key>CFBundleIdentifier</key><string>com.local.sleeptoggle</string>
+   <key>CFBundleExecutable</key><string>SleepToggle</string>
+   <key>CFBundlePackageType</key><string>APPL</string>
+-  <key>CFBundleShortVersionString</key><string>2.1</string>
++  <key>CFBundleShortVersionString</key><string>2.2</string>
+   <key>LSUIElement</key><true/>
+ </dict>
+ </plist>
+@@ -242,6 +242,8 @@ cat > "$PLIST" <<PLISTEOF
+   <key>ProgramArguments</key>
+   <array><string>$APP/Contents/MacOS/SleepToggle</string></array>
+   <key>RunAtLoad</key><true/>
++  <!-- Restart after a crash; "Quit" from the menu exits 0 and stays closed. -->
++  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+ </dict>
+ </plist>
+ PLISTEOF
+-- 
+2.43.0
+

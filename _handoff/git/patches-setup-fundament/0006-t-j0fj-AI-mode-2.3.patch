@@ -1,0 +1,115 @@
+From 48aa30ffc0207e17ae66df729f9fc081840c0aa9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 01:54:32 +0200
+Subject: [PATCH 6/7] =?UTF-8?q?t-j0fj:=20=D1=80=D0=B5=D0=B6=D0=B8=D0=BC?=
+ =?UTF-8?q?=D1=8B=20=D0=BD=D0=B0=D0=B7=D1=8B=D0=B2=D0=B0=D1=8E=D1=82=D1=81?=
+ =?UTF-8?q?=D1=8F=20AI=20mode=20=D0=B8=20=D0=9E=D0=B1=D1=8B=D1=87=D0=BD?=
+ =?UTF-8?q?=D1=8B=D0=B9=20=D1=80=D0=B5=D0=B6=D0=B8=D0=BC,=20=D0=B2=D0=B5?=
+ =?UTF-8?q?=D1=80=D1=81=D0=B8=D1=8F=202.3?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013ze2yiEJr7HLRNAejKRdt8
+---
+ README.md  |  8 ++++----
+ install.sh | 16 ++++++++--------
+ 2 files changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/README.md b/README.md
+index a236fcc..5382cf4 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ A tiny macOS menu bar switch. One click and your MacBook keeps working with the
+ 
+ | Icon | Mode | What happens |
+ | --- | --- | --- |
+-| 😳 | Awake | No sleep (lid closed too), screen never dims, no password lock |
++| 😳 | AI mode | No sleep (lid closed too), screen never dims, no password lock |
+ | 💤 | Normal | Regular macOS behaviour; your previous lock settings are restored |
+ 
+ - **Left click:** switch mode.
+@@ -38,11 +38,11 @@ pmset -g assertions | grep SleepToggle
+ sysadminctl -screenLock status
+ ```
+ 
+-In 😳 you should see `SleepDisabled 1`, a `PreventUserIdleDisplaySleep named: "SleepToggle"` line, and `screenLock is off`.
++In AI mode 😳 you should see `SleepDisabled 1`, a `PreventUserIdleDisplaySleep named: "SleepToggle"` line, and `screenLock is off`.
+ 
+ ## Things to know
+ 
+-- **No password in 😳:** anyone who opens the lid gets in without a password.
++- **No password in AI mode:** anyone who opens the lid gets in without a password.
+ - **Heat in a bag:** the Mac doesn't sleep there either, so it can overheat and drain the battery. Switch to 💤 before packing it.
+ - **Changed your Mac password?** Run the installer again so the Keychain item matches.
+ - **Password visibility:** each switch passes the password to `sysadminctl` as an argument, so it is briefly visible in the process list.
+@@ -50,7 +50,7 @@ In 😳 you should see `SleepDisabled 1`, a `PreventUserIdleDisplaySleep named:
+ 
+ ## По-русски
+ 
+-Значок в строке меню macOS. В режиме 😳 Mac работает и с закрытой крышкой: не засыпает, экран не гаснет, пароль не просит. Режим 💤 возвращает обычное поведение macOS и прежние настройки блокировки. Установка и удаление делаются командами выше, интерфейс виджета на русском.
++Значок в строке меню macOS. В режиме AI mode 😳 Mac работает и с закрытой крышкой: не засыпает, экран не гаснет, пароль не просит. Обычный режим 💤 возвращает обычное поведение macOS и прежние настройки блокировки. Установка и удаление делаются командами выше, интерфейс виджета на русском.
+ 
+ ## License
+ 
+diff --git a/install.sh b/install.sh
+index 254ace9..91e204f 100755
+--- a/install.sh
++++ b/install.sh
+@@ -1,7 +1,7 @@
+ #!/bin/bash
+ # SleepToggle: menu bar switch for macOS.
+-#   😳 = no sleep (lid closed too), screen never dims, no password lock
+-#   💤 = normal macOS behaviour (your previous lock settings restored)
++#   😳 AI mode = no sleep (lid closed too), screen never dims, no password lock
++#   💤 Normal mode = normal macOS behaviour (your previous lock settings restored)
+ # Install:   bash install.sh
+ # Remove:    bash install.sh --uninstall
+ set -euo pipefail
+@@ -127,8 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
+         keepDisplayAwake(sleepDisabled)
+         item.button?.title = sleepDisabled ? "😳" : "💤"
+         item.button?.toolTip = sleepDisabled
+-            ? "Не спит: без сна, экран не гаснет, без пароля"
+-            : "Обычный режим macOS"
++            ? "AI mode: без сна, экран не гаснет, без пароля"
++            : "Обычный режим"
+     }
+ 
+     @objc func toggle() {
+@@ -167,13 +167,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
+         let menu = NSMenu()
+         menu.autoenablesItems = false
+         let status = NSMenuItem(
+-            title: sleepDisabled ? "😳 Не спит, экран не гаснет, без пароля" : "💤 Обычный режим macOS",
++            title: sleepDisabled ? "😳 AI mode: без сна, экран не гаснет, без пароля" : "💤 Обычный режим",
+             action: nil, keyEquivalent: "")
+         status.isEnabled = false
+         menu.addItem(status)
+         menu.addItem(.separator())
+         let change = NSMenuItem(
+-            title: sleepDisabled ? "Вернуть обычный режим" : "Не давать засыпать",
++            title: sleepDisabled ? "Вернуть обычный режим" : "Включить AI mode",
+             action: #selector(toggle), keyEquivalent: "")
+         change.target = self
+         menu.addItem(change)
+@@ -208,7 +208,7 @@ cat > "$APP/Contents/Info.plist" <<'PLISTEOF'
+   <key>CFBundleIdentifier</key><string>com.local.sleeptoggle</string>
+   <key>CFBundleExecutable</key><string>SleepToggle</string>
+   <key>CFBundlePackageType</key><string>APPL</string>
+-  <key>CFBundleShortVersionString</key><string>2.2</string>
++  <key>CFBundleShortVersionString</key><string>2.3</string>
+   <key>LSUIElement</key><true/>
+ </dict>
+ </plist>
+@@ -249,5 +249,5 @@ cat > "$PLIST" <<PLISTEOF
+ PLISTEOF
+ launchctl bootstrap "$DOMAIN" "$PLIST"
+ 
+-echo "Готово. 😳 = не спит, экран не гаснет, без пароля. 💤 = обычный режим."
++echo "Готово. 😳 = AI mode (без сна, экран не гаснет, без пароля). 💤 = обычный режим."
+ echo "Если сейчас горит 😳, кликни дважды (в 💤 и обратно), чтобы снялась блокировка."
+-- 
+2.43.0
+

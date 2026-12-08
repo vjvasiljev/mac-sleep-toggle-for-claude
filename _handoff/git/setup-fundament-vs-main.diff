@@ -1,0 +1,472 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..3ba5fb1
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,42 @@
++# mac-sleep-toggle-for-claude
++
++SleepToggle: значок в строке меню macOS, переключает «не спит с закрытой крышкой, экран не гаснет, без пароля» и обычный режим. Публичный репозиторий для всех, кто держит Claude/агентов на MacBook.
++
++## Работа (Фундамент 2.1)
++
++- Задачи: `docs/tasks/`, только через `python3 tools/tasks.py` (prime, claim, land, ready, board).
++- Перед PR: `python3 tools/check.py --title "<id>: …"`, вывод в описание PR.
++- Процедуры: скилл `fundament`. Постоянные правила: инструкции проекта.
++- Знания по направлениям: `docs/workstreams/<area>.md`; пиши только в файл своей области.
++- В main напрямую ничего, кроме карточек. `--force` и force-push запрещены.
++- Не трогать `tools/check*.py`, `tools/tasks.py`, `tools/VERSION-etalon` вне задачи про эталон.
++
++## Стек и команды
++
++- Один файл `install.sh`: bash-установщик, внутри Swift-исходник (heredoc `SWIFT`), компилируется на Mac через `swiftc`.
++- Установка на Mac: `bash install.sh`; удаление: `bash install.sh --uninstall`.
++- Линтер / тесты: в `tools/check-commands.txt`. Swift в облаке не собирается (Linux, нет `swiftc`) — сборку и работу проверяет владелец на Mac.
++
++## Устройство
++
++- `install.sh` — установщик и весь код виджета.
++- `README.md` — для пользователей (EN + коротко RU).
++- Ставит: `~/Applications/SleepToggle.app`, `~/Library/LaunchAgents/com.local.sleeptoggle.plist`, `/etc/sudoers.d/sleeptoggle`, элемент Связки ключей `SleepToggle`, `~/Library/Application Support/SleepToggle/lock` (прежняя задержка блокировки).
++
++## Выкладка
++
++- Сайта нет. «Публикация» = main публичного репозитория: README даёт команду `curl …/main/install.sh`, значит слияние в main сразу уходит пользователям.
++- Поэтому код в main сливается только после «да» владельца. Карточки и `docs/` — как обычно.
++- GitHub Actions нет; `[skip ci]` ни на что не влияет.
++
++## Нельзя
++
++- Коммитить секреты, `.env`, базы, `.har`, `.DS_Store`, сборку (`check.py` ловит).
++- Править файлы из `docs/tasks/frozen.txt`.
++- Удалять что-либо без решения владельца.
++
++## Подводные камни
++
++- `sysadminctl` пишет в stderr с меткой времени в начале строки: число брать только после «delay is» (была ошибка: сохранялся год 2026).
++- Браузер сохраняет повторную загрузку как `install (1).sh` — в инструкциях давать `curl` или явное имя.
++- Блокировку экрана виджет меняет только при переключении, запрет гаснуть экрану держит всё время в 😳.
+diff --git a/LICENSE b/LICENSE
+new file mode 100644
+index 0000000..35f3125
+--- /dev/null
++++ b/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Viaceslav Vasiljev
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..4c9453c
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,53 @@
++# SleepToggle: AI mode for your MacBook
++
++A tiny macOS menu bar switch with two modes. **AI mode** keeps your MacBook working with the lid closed, so Claude Code sessions, AI agents, downloads and local servers keep running. **Normal mode** puts everything back the way macOS does it.
++
++| Icon | Mode | What happens |
++| --- | --- | --- |
++| 😳 | AI mode | No sleep (lid closed too), screen never dims, no password lock |
++| 💤 | Normal mode | Regular macOS behaviour; your previous lock settings are restored |
++
++- **Left click:** switch mode.
++- **Right click:** menu with status and "Quit".
++- Starts at login and checks the state every 5 seconds, so changes made with `pmset` in Terminal show up too.
++
++## Install
++
++```bash
++bash <(curl -fsSL https://raw.githubusercontent.com/vjvasiljev/mac-sleep-toggle-for-claude/main/install.sh)
++```
++
++The installer compiles the app locally with Swift. If Xcode Command Line Tools are missing, it offers to install them; run the command again afterwards. It asks for your Mac password twice:
++
++1. **For `sudo`:** adds a sudoers rule that allows only `pmset -a disablesleep 0/1` without a password.
++2. **For the Keychain:** stored under the name `SleepToggle`. macOS changes the screen lock only with the user's password (`sysadminctl -screenLock`).
++
++## Remove
++
++```bash
++bash <(curl -fsSL https://raw.githubusercontent.com/vjvasiljev/mac-sleep-toggle-for-claude/main/install.sh) --uninstall
++```
++
++Uninstalling restores normal sleep and your previous screen lock delay, then deletes the app, the sudoers rule and the Keychain item.
++
++## Check it works
++
++```bash
++pmset -g | grep SleepDisabled
++pmset -g assertions | grep SleepToggle
++sysadminctl -screenLock status
++```
++
++In AI mode 😳 you should see `SleepDisabled 1`, a `PreventUserIdleDisplaySleep named: "SleepToggle"` line, and `screenLock is off`.
++
++## Things to know
++
++- **No password in AI mode:** anyone who opens the lid gets in without a password.
++- **Heat in a bag:** the Mac doesn't sleep there either, so it can overheat and drain the battery. Switch to Normal mode 💤 before packing it.
++- **Changed your Mac password?** Run the installer again so the Keychain item matches.
++- **Password visibility:** each switch passes the password to `sysadminctl` as an argument, so it is briefly visible in the process list.
++- **Hidden icon:** on MacBooks with a notch, the icon can be hidden behind it when the menu bar is full.
++
++## License
++
++MIT
+diff --git a/docs/tasks/t-j0fj-podklyuchit-fundament.md b/docs/tasks/t-j0fj-podklyuchit-fundament.md
+new file mode 100644
+index 0000000..2bcf2b5
+--- /dev/null
++++ b/docs/tasks/t-j0fj-podklyuchit-fundament.md
+@@ -0,0 +1,42 @@
++---
++id: t-j0fj
++title: Подключить Фундамент
++type: task
++status: closed
++priority: 1
++role: executor
++size: m
++parent:
++blocked_by: []
++from:
++workstream:
++area: [setup]
++assignee: setup-fundament
++claimed: 2026-11-14T21:44:18Z
++due:
++question:
++repeat:
++source:
++created: 2026-11-14
++closed: 2026-11-14T21:50Z
++not_before:
++---
++## Что сделать
++
++Подключить Фундамент 2.1.1 по эталону vjvasiljev/Skill-spawner; положить в репозиторий установщик SleepToggle, README и лицензию для публичного репозитория.
++
++## Готово, когда
++
++Скрипты эталона в tools/, стенд PASS, CLAUDE.md, docs/, check-commands.txt, install.sh, README, LICENSE; check.py зелёный.
++
++## Как проверить
++
++python3 tests/stand.py --quick; python3 tools/check.py; bash -n install.sh
++
++## Журнал
++
++- 2026-11-14T21:50Z Проверено: bash -n install.sh: OK; tests/stand.py --quick: 162/162 PASS; Swift в облаке не собирается — владелец на своём Mac 2026-11-14 проверил 2.0 (SleepDisabled 1, assertion PreventUserIdleDisplaySleep SleepToggle, screenLock is off) и возврат блокировки 300 с в 💤 после фикса 2.1
++
++## Результат
++
++Фундамент 2.1.1 подключён; в репо install.sh (SleepToggle 2.1), README EN+RU, LICENSE MIT, CLAUDE.md, docs/workstreams/setup.md.
+diff --git a/docs/workstreams/setup.md b/docs/workstreams/setup.md
+new file mode 100644
+index 0000000..6eebb38
+--- /dev/null
++++ b/docs/workstreams/setup.md
+@@ -0,0 +1,7 @@
++# setup
++
++- 2026-11-14: Фундамент 2.1.1 подключён по эталону vjvasiljev/Skill-spawner (bfbe445). Стенд `--quick` 162/162 PASS.
++- Репозиторий публичный, создан владельцем. Проект не в Claude Projects: общей папки `/mnt/project-files` нет, inbox и `board.json` не созданы; координатор работает в режиме 1 (клон в сессии).
++- Происхождение кода: установщик написан и отлажен в чате «Mac не спит» 2026-11-05…14; владелец проверил на своём MacBook версию 2.0 (сон отключён, `PreventUserIdleDisplaySleep` от SleepToggle, `screenLock is off`) и возврат блокировки 300 с после исправления в 2.1.
++- База расхода: нет данных (процент с экрана Usage не снят, влитых PR за прошлую неделю 0 — репозиторий новый).
++- 2026-11-15: виджет пропал из строки меню у владельца (причина не выяснена); в LaunchAgent добавлен KeepAlive SuccessfulExit=false — после сбоя перезапуск, «Закрыть виджет» (exit 0) не перезапускает. Версия 2.2.
+diff --git a/install.sh b/install.sh
+new file mode 100755
+index 0000000..c2e7817
+--- /dev/null
++++ b/install.sh
+@@ -0,0 +1,253 @@
++#!/bin/bash
++# SleepToggle: menu bar switch for macOS.
++#   😳 AI mode = no sleep (lid closed too), screen never dims, no password lock
++#   💤 Normal mode = normal macOS behaviour (your previous lock settings restored)
++# Install:   bash install.sh
++# Remove:    bash install.sh --uninstall
++set -euo pipefail
++
++APP="$HOME/Applications/SleepToggle.app"
++PLIST="$HOME/Library/LaunchAgents/com.local.sleeptoggle.plist"
++SUPPORT="$HOME/Library/Application Support/SleepToggle"
++SUDOERS="/etc/sudoers.d/sleeptoggle"
++LABEL="com.local.sleeptoggle"
++DOMAIN="gui/$(id -u)"
++ME="$(id -un)"
++
++stop_app() {
++  launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
++  pkill -x SleepToggle 2>/dev/null || true
++}
++
++if [[ "${1:-}" == "--uninstall" ]]; then
++  stop_app
++  if [[ -f "$SUPPORT/lock" ]]; then
++    echo "Restoring your previous screen lock (asks for your Mac password):"
++    sysadminctl -screenLock "$(cat "$SUPPORT/lock")" -password - || true
++  fi
++  rm -rf "$APP" "$SUPPORT"
++  rm -f "$PLIST"
++  security delete-generic-password -a "$ME" -s SleepToggle >/dev/null 2>&1 || true
++  sudo rm -f "$SUDOERS"
++  sudo /usr/bin/pmset -a disablesleep 0
++  echo "Removed. Normal mode restored."
++  exit 0
++fi
++
++if ! xcode-select -p >/dev/null 2>&1; then
++  xcode-select --install || true
++  echo "Install the Command Line Tools in the window that opened, then run this script again."
++  exit 1
++fi
++
++WORK="$(mktemp -d)"
++trap 'rm -rf "$WORK"' EXIT
++
++cat > "$WORK/main.swift" <<'SWIFT'
++import Cocoa
++import IOKit.pwr_mgt
++
++final class AppDelegate: NSObject, NSApplicationDelegate {
++    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
++    var timer: Timer?
++    var sleepDisabled = false
++    var displayAssertion: IOPMAssertionID = 0
++    let lockFile = FileManager.default.homeDirectoryForCurrentUser
++        .appendingPathComponent("Library/Application Support/SleepToggle/lock")
++
++    func applicationDidFinishLaunching(_ notification: Notification) {
++        if let button = item.button {
++            button.target = self
++            button.action = #selector(clicked)
++            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
++        }
++        refresh()
++        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
++            self?.refresh()
++        }
++    }
++
++    // Runs a tool and returns its exit code with stdout+stderr combined.
++    @discardableResult
++    func run(_ path: String, _ args: [String]) -> (status: Int32, output: String) {
++        let process = Process()
++        let pipe = Pipe()
++        process.executableURL = URL(fileURLWithPath: path)
++        process.arguments = args
++        process.standardOutput = pipe
++        process.standardError = pipe
++        do { try process.run() } catch { return (-1, "") }
++        let data = pipe.fileHandleForReading.readDataToEndOfFile()
++        process.waitUntilExit()
++        return (process.terminationStatus, String(data: data, encoding: .utf8) ?? "")
++    }
++
++    // Keeps the screen from dimming while in awake mode.
++    func keepDisplayAwake(_ on: Bool) {
++        if on && displayAssertion == 0 {
++            IOPMAssertionCreateWithName(
++                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
++                IOPMAssertionLevel(kIOPMAssertionLevelOn),
++                "SleepToggle" as CFString, &displayAssertion)
++        } else if !on && displayAssertion != 0 {
++            IOPMAssertionRelease(displayAssertion)
++            displayAssertion = 0
++        }
++    }
++
++    func password() -> String? {
++        let r = run("/usr/bin/security",
++                    ["find-generic-password", "-a", NSUserName(), "-s", "SleepToggle", "-w"])
++        let pw = r.output.trimmingCharacters(in: .newlines)
++        return r.status == 0 && !pw.isEmpty ? pw : nil
++    }
++
++    // Current lock delay as sysadminctl accepts it: "off", "immediate" or seconds.
++    func currentLock() -> String {
++        let out = run("/usr/sbin/sysadminctl", ["-screenLock", "status"]).output.lowercased()
++        if out.contains("is off") { return "off" }
++        // Output starts with a timestamp, so take only the number after "delay is".
++        if let range = out.range(of: #"delay is \d+"#, options: .regularExpression) {
++            return String(out[range].filter(\.isNumber))
++        }
++        return "immediate"
++    }
++
++    func setLock(_ value: String) {
++        guard let pw = password() else { return }
++        run("/usr/sbin/sysadminctl", ["-screenLock", value, "-password", pw])
++    }
++
++    func refresh() {
++        let output = run("/usr/bin/pmset", ["-g"]).output
++        sleepDisabled = output.split(separator: "\n").contains { line in
++            let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
++            return parts.count >= 2 && parts[0] == "SleepDisabled" && parts[1] == "1"
++        }
++        keepDisplayAwake(sleepDisabled)
++        item.button?.title = sleepDisabled ? "😳" : "💤"
++        item.button?.toolTip = sleepDisabled
++            ? "AI mode: no sleep, screen stays on, no password"
++            : "Normal mode"
++    }
++
++    @objc func toggle() {
++        let enable = !sleepDisabled
++        let value = enable ? "1" : "0"
++        let result = run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", value])
++        if result.status != 0 {
++            let source = "do shell script \"/usr/bin/pmset -a disablesleep \(value)\" with administrator privileges"
++            NSAppleScript(source: source)?.executeAndReturnError(nil)
++        }
++        if enable {
++            let lock = currentLock()
++            if lock != "off" {
++                try? FileManager.default.createDirectory(
++                    at: lockFile.deletingLastPathComponent(), withIntermediateDirectories: true)
++                try? lock.write(to: lockFile, atomically: true, encoding: .utf8)
++            }
++            setLock("off")
++        } else {
++            let saved = (try? String(contentsOf: lockFile, encoding: .utf8))?
++                .trimmingCharacters(in: .whitespacesAndNewlines)
++            setLock(saved?.isEmpty == false ? saved! : "immediate")
++        }
++        refresh()
++    }
++
++    @objc func quit() {
++        NSApp.terminate(nil)
++    }
++
++    @objc func clicked() {
++        guard NSApp.currentEvent?.type == .rightMouseUp else {
++            toggle()
++            return
++        }
++        let menu = NSMenu()
++        menu.autoenablesItems = false
++        let status = NSMenuItem(
++            title: sleepDisabled ? "😳 AI mode: no sleep, screen stays on, no password" : "💤 Normal mode",
++            action: nil, keyEquivalent: "")
++        status.isEnabled = false
++        menu.addItem(status)
++        menu.addItem(.separator())
++        let change = NSMenuItem(
++            title: sleepDisabled ? "Switch to Normal mode" : "Switch to AI mode",
++            action: #selector(toggle), keyEquivalent: "")
++        change.target = self
++        menu.addItem(change)
++        let exit = NSMenuItem(title: "Quit SleepToggle", action: #selector(quit), keyEquivalent: "")
++        exit.target = self
++        menu.addItem(exit)
++        item.menu = menu
++        item.button?.performClick(nil)
++        item.menu = nil
++    }
++}
++
++let app = NSApplication.shared
++let delegate = AppDelegate()
++app.delegate = delegate
++app.setActivationPolicy(.accessory)
++app.run()
++SWIFT
++
++echo "Compiling..."
++stop_app
++rm -rf "$APP"
++mkdir -p "$APP/Contents/MacOS" "$HOME/Library/LaunchAgents" "$SUPPORT"
++swiftc -O "$WORK/main.swift" -o "$APP/Contents/MacOS/SleepToggle" -framework Cocoa -framework IOKit
++
++cat > "$APP/Contents/Info.plist" <<'PLISTEOF'
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++  <key>CFBundleName</key><string>SleepToggle</string>
++  <key>CFBundleIdentifier</key><string>com.local.sleeptoggle</string>
++  <key>CFBundleExecutable</key><string>SleepToggle</string>
++  <key>CFBundlePackageType</key><string>APPL</string>
++  <key>CFBundleShortVersionString</key><string>2.4</string>
++  <key>LSUIElement</key><true/>
++</dict>
++</plist>
++PLISTEOF
++codesign --force --sign - "$APP" >/dev/null 2>&1 || true
++
++# Allows only these two exact pmset commands without a password.
++echo "Your Mac password for sudo, once, so switching modes never asks again."
++RULE="$WORK/sudoers"
++echo "$ME ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" > "$RULE"
++/usr/sbin/visudo -cf "$RULE" >/dev/null
++sudo /usr/bin/install -m 440 -o root -g wheel "$RULE" "$SUDOERS"
++
++# macOS changes the screen lock only with the user's password, so keep it in Keychain.
++echo
++read -r -s -p "Your Mac password again (saved in Keychain; macOS needs it to turn the screen lock off): " PW
++echo
++if ! dscl . -authonly "$ME" "$PW" >/dev/null 2>&1; then
++  echo "Wrong password. Run the installer again."
++  exit 1
++fi
++security add-generic-password -U -a "$ME" -s SleepToggle -w "$PW"
++unset PW
++
++cat > "$PLIST" <<PLISTEOF
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++  <key>Label</key><string>$LABEL</string>
++  <key>ProgramArguments</key>
++  <array><string>$APP/Contents/MacOS/SleepToggle</string></array>
++  <key>RunAtLoad</key><true/>
++  <!-- Restart after a crash; "Quit" from the menu exits 0 and stays closed. -->
++  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
++</dict>
++</plist>
++PLISTEOF
++launchctl bootstrap "$DOMAIN" "$PLIST"
++
++echo "Done. 😳 = AI mode (no sleep, screen stays on, no password). 💤 = Normal mode."
++echo "If the icon already shows 😳, click it twice (to 💤 and back) to turn the screen lock off."
+diff --git a/tools/check-commands.txt b/tools/check-commands.txt
+new file mode 100644
+index 0000000..0c0933c
+--- /dev/null
++++ b/tools/check-commands.txt
+@@ -0,0 +1,2 @@
++stand: python3 tests/stand.py --quick   # полный (60 дней) запускает ревьюер
++bash-syntax: bash -n install.sh
+diff --git a/tools/fundament.cfg b/tools/fundament.cfg
+new file mode 100644
+index 0000000..df8573c
+--- /dev/null
++++ b/tools/fundament.cfg
+@@ -0,0 +1,4 @@
++# Фундамент 2.1.1: настройки проекта (tasks.py init)
++project: mac-sleep-toggle-for-claude
++inbox: /mnt/project-files/mac-sleep-toggle-for-claude/inbox
++board_out: /mnt/project-files/mac-sleep-toggle-for-claude/board.json

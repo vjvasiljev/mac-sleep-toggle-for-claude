@@ -1,0 +1,172 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SleepToggle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one narrow column like a menu-bar dropdown; a mock menu bar on top shows both modes, then command cards grouped by situation. */
+:root {
+  --bg: #eef1f6;
+  --panel: #ffffff;
+  --fg: #1b2233;
+  --muted: #5d6679;
+  --line: #d7dce6;
+  --awake: #c7781a;
+  --sleep: #4b5fb8;
+  --code-bg: #f4f6fa;
+  --ok: #2f8a57;
+  --display: "Manrope", system-ui, sans-serif;
+  --body: "Manrope", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151f; --panel: #1a202d; --fg: #e6e9f0; --muted: #9aa3b6; --line: #2b3343;
+  --awake: #f0a548; --sleep: #8c9cf0; --code-bg: #121722; --ok: #5cc48a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151f; --panel: #1a202d; --fg: #e6e9f0; --muted: #9aa3b6; --line: #2b3343;
+  --awake: #f0a548; --sleep: #8c9cf0; --code-bg: #121722; --ok: #5cc48a; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px }
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px }
+h1 { font-family: var(--display); font-weight: 800; font-size: 2rem; margin: 0; letter-spacing: -0.02em; text-wrap: balance }
+h2 { font-family: var(--display); font-weight: 800; font-size: 1.05rem; margin: 0; text-wrap: balance }
+p { margin: 0 }
+.lede { color: var(--muted); max-width: 62ch }
+
+.menubar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+  display: flex; justify-content: flex-end; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); font-family: var(--mono) }
+.menubar .icon { font-size: 18px; cursor: pointer; border-radius: 6px; padding: 2px 6px; border: 0; background: transparent; color: inherit }
+.menubar .icon:focus-visible { outline: 2px solid var(--awake); outline-offset: 2px }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px }
+.mode { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.mode.on { border-color: var(--awake) }
+.mode.off.on { border-color: var(--sleep) }
+.mode .head { display: flex; align-items: center; gap: 10px }
+.mode .emo { font-size: 26px }
+.mode ul { margin: 0; padding-left: 18px; color: var(--muted) }
+.hint { font-size: 13px; color: var(--muted) }
+
+section { display: flex; flex-direction: column; gap: 10px }
+.cmd { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.cmd .row { display: flex; gap: 8px; align-items: stretch }
+pre { margin: 0; flex: 1; min-width: 0; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; white-space: pre }
+button.copy { font-family: var(--body); font-weight: 600; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 8px; padding: 0 12px; cursor: pointer; min-width: 80px }
+button.copy:hover { border-color: var(--fg) }
+button.copy:focus-visible { outline: 2px solid var(--awake); outline-offset: 2px }
+button.copy.done { color: var(--ok); border-color: var(--ok) }
+.expect { font-size: 13px; color: var(--muted) }
+.expect code, p code, li code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; color: var(--muted); font-size: 14px }
+footer { font-size: 13px; color: var(--muted) }
+footer a { color: var(--fg) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>SleepToggle</h1>
+    <p class="lede">A menu bar switch for your MacBook with two modes. In AI mode 😳 the Mac keeps working with the lid closed, so Claude, AI agents, downloads and local servers don't stop. Normal mode 💤 puts everything back the way macOS does it. Below are the commands for every situation: install, bring the icon back, check, remove.</p>
+  </header>
+
+  <div class="menubar" aria-label="Menu bar example">
+    <span>Wi‑Fi</span><span>100%</span>
+    <button class="icon" id="demo" type="button" aria-label="Switch the example mode">😳</button>
+    <span id="clock">03:05</span>
+  </div>
+
+  <div class="modes">
+    <div class="mode on" id="m-awake">
+      <div class="head"><span class="emo">😳</span><h2>AI mode</h2></div>
+      <ul>
+        <li>never sleeps, even with the lid closed</li>
+        <li>screen stays on while the lid is open</li>
+        <li>no password after the screen turns off</li>
+      </ul>
+    </div>
+    <div class="mode off" id="m-sleep">
+      <div class="head"><span class="emo">💤</span><h2>Normal mode</h2></div>
+      <ul>
+        <li>sleeps the way macOS intends</li>
+        <li>screen dims and asks for your password</li>
+        <li>your previous lock settings come back</li>
+      </ul>
+    </div>
+  </div>
+  <p class="hint">Left-click the icon to switch modes, right-click for the menu. With the lid closed the built-in screen always goes dark; that is hardware, not sleep.</p>
+
+  <section>
+    <h2>The icon disappeared</h2>
+    <div class="cmd">
+      <p>Start the widget again:</p>
+      <div class="row"><pre id="c-open">open ~/Applications/SleepToggle.app</pre><button class="copy" type="button" data-for="c-open">Copy</button></div>
+      <p class="expect">The icon shows up at the top right. If you still can't see it, it may be hidden behind the notch.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Install or update to 2.4</h2>
+    <div class="cmd">
+      <p>Install from GitHub; it asks for your Mac password twice:</p>
+      <div class="row"><pre id="c-install">bash &lt;(curl -fsSL https://raw.githubusercontent.com/vjvasiljev/mac-sleep-toggle-for-claude/setup-fundament/install.sh)</pre><button class="copy" type="button" data-for="c-install">Copy</button></div>
+      <p class="expect">The last line reads “Done. 😳 = AI mode…”. Since 2.2 the widget restarts on its own if it crashes.</p>
+    </div>
+    <div class="cmd">
+      <p>Same thing from the file in Downloads:</p>
+      <div class="row"><pre id="c-local">bash ~/Downloads/sleep-toggle-v2.sh</pre><button class="copy" type="button" data-for="c-local">Copy</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Check that it works</h2>
+    <div class="cmd">
+      <p>Version and all three signs of AI mode:</p>
+      <div class="row"><pre id="c-check">defaults read ~/Applications/SleepToggle.app/Contents/Info.plist CFBundleShortVersionString; pmset -g | grep SleepDisabled; pmset -g assertions | grep -i SleepToggle; sysadminctl -screenLock status</pre><button class="copy" type="button" data-for="c-check">Copy</button></div>
+      <p class="expect">In AI mode: <code>2.4</code>, <code>SleepDisabled 1</code>, a line with <code>SleepToggle</code>, <code>screenLock is off</code>. In Normal mode: <code>SleepDisabled 0</code> and your usual lock delay, for example <code>300 seconds</code>.</p>
+    </div>
+    <div class="cmd">
+      <p>Did the Mac sleep with the lid closed:</p>
+      <div class="row"><pre id="c-log">pmset -g log | grep -E 'Entering Sleep|Clamshell Sleep|Wake from' | tail -5</pre><button class="copy" type="button" data-for="c-log">Copy</button></div>
+      <p class="expect">A fresh <code>Entering Sleep</code> line while in AI mode means something is wrong. In Normal mode it is expected.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Remove</h2>
+    <div class="cmd">
+      <div class="row"><pre id="c-remove">bash ~/Downloads/sleep-toggle-v2.sh --uninstall</pre><button class="copy" type="button" data-for="c-remove">Copy</button></div>
+      <p class="expect">Restores normal sleep and your previous screen lock, then removes the app, the sudo rule and the Keychain item.</p>
+    </div>
+  </section>
+
+  <p class="note">In AI mode anyone who opens the lid gets in without a password, and the Mac stays awake in a bag, where it can overheat. Switch to Normal mode before packing it. Changed your Mac password? Run the installer again.</p>
+
+  <footer>Source: <a href="https://github.com/vjvasiljev/mac-sleep-toggle-for-claude" target="_blank" rel="noopener">github.com/vjvasiljev/mac-sleep-toggle-for-claude</a></footer>
+</div>
+
+<script>
+document.querySelectorAll("button.copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var pre = document.getElementById(btn.dataset.for);
+    var text = pre.textContent;
+    function ok() { btn.textContent = "Copied"; btn.classList.add("done");
+      setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800); }
+    function fallback() { var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected, ⌘C"; }
+    try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+  });
+});
+var demo = document.getElementById("demo"), awake = true;
+demo.addEventListener("click", function () {
+  awake = !awake;
+  demo.textContent = awake ? "😳" : "💤";
+  document.getElementById("m-awake").classList.toggle("on", awake);
+  document.getElementById("m-sleep").classList.toggle("on", !awake);
+});
+var d = new Date(); document.getElementById("clock").textContent =
+  String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+</script>
+
+</body></html>
